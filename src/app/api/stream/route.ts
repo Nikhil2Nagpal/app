@@ -24,12 +24,23 @@ const tokenStates = MOCK_TOKENS.reduce((acc, token) => {
 }, {} as Record<string, { price_in_sol: number; rsi: number }>);
 
 
-export async function GET() {
+export async function GET(req: Request) {
   const stream = new ReadableStream({
     start(controller) {
       const encoder = new TextEncoder();
 
       const intervalId = setInterval(() => {
+        // Stop if the client has disconnected
+        if (req.signal.aborted) {
+          clearInterval(intervalId);
+          try {
+            controller.close();
+          } catch (e) {
+            // Ignore errors from trying to close an already closed controller
+          }
+          return;
+        }
+
         // Update data for a random token to make it more realistic
         const randomTokenIndex = Math.floor(Math.random() * MOCK_TOKENS.length);
         const token_address = MOCK_TOKENS[randomTokenIndex];
@@ -54,13 +65,13 @@ export async function GET() {
         };
 
         const message = `data: ${JSON.stringify(data)}\n\n`;
-        controller.enqueue(encoder.encode(message));
+        try {
+            controller.enqueue(encoder.encode(message));
+        } catch (e) {
+            // Stop if the controller is already closed
+            clearInterval(intervalId);
+        }
       }, 1000); // Send data every second
-
-      // Clean up when the connection is closed
-      controller.signal.addEventListener('abort', () => {
-        clearInterval(intervalId);
-      });
     },
   });
 
