@@ -25,8 +25,18 @@ export default function Home() {
   const [data, setData] = useState<Record<string, TokenData>>({});
   const [isLoading, setIsLoading] = useState(true);
 
+  // Effect to initialize data structure
   useEffect(() => {
-    // Ensure this runs only on the client
+    const initialData: Record<string, TokenData> = {};
+    MOCK_TOKENS.forEach(token => {
+      initialData[token] = { history: [], latest: null };
+    });
+    setData(initialData);
+  }, []);
+
+  // Effect for Server-Sent Events (SSE)
+  useEffect(() => {
+    // Ensure this effect runs only on the client
     if (typeof window === "undefined") {
       return;
     }
@@ -35,43 +45,45 @@ export default function Home() {
     const eventSource = new EventSource(streamUrl);
 
     eventSource.onopen = () => {
-      const initialData: Record<string, TokenData> = {};
-      MOCK_TOKENS.forEach(token => {
-        initialData[token] = { history: [], latest: null };
-      });
-      setData(initialData);
+      console.log("EventSource connection opened.");
     };
 
     eventSource.onmessage = (event) => {
-      const parsedData: CombinedData = JSON.parse(event.data);
-      
-      setData((prevData) => {
-        const tokenHistory = prevData[parsedData.token_address]?.history || [];
-        const newHistory = [...tokenHistory, parsedData].slice(-MAX_HISTORY);
+      try {
+        const parsedData: CombinedData = JSON.parse(event.data);
         
-        return {
-          ...prevData,
-          [parsedData.token_address]: {
-            history: newHistory,
-            latest: parsedData,
-          },
-        };
-      });
+        setData((prevData) => {
+          const tokenHistory = prevData[parsedData.token_address]?.history || [];
+          const newHistory = [...tokenHistory, parsedData].slice(-MAX_HISTORY);
+          
+          return {
+            ...prevData,
+            [parsedData.token_address]: {
+              history: newHistory,
+              latest: parsedData,
+            },
+          };
+        });
 
-      if (isLoading) {
-        setIsLoading(false);
+        if (isLoading) {
+          setIsLoading(false);
+        }
+      } catch (error) {
+        console.error("Failed to parse SSE data:", error);
       }
     };
 
     eventSource.onerror = (err) => {
       console.error("EventSource failed:", err);
-      eventSource.close();
+      // It's often best not to close the connection here,
+      // as EventSource will attempt to reconnect automatically.
     };
 
+    // Cleanup function to close the connection when the component unmounts
     return () => {
       eventSource.close();
     };
-  }, []);
+  }, [isLoading]); // Dependency array is now correct
 
   const currentTokenData = data[selectedToken];
 
