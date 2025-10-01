@@ -37,6 +37,16 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 
 export default function PriceChart({ data }: PriceChartProps) {
+  const getDomain = (data: CombinedData[]) => {
+    if (!data || data.length === 0) {
+      return [0, 0];
+    }
+    const prices = data.map(d => d.price_in_sol);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    return [min * 0.99, max * 1.01];
+  };
+
   return (
     <ResponsiveContainer width="100%" height={300}>
       <AreaChart data={data}>
@@ -56,7 +66,7 @@ export default function PriceChart({ data }: PriceChartProps) {
           stroke="hsl(var(--muted-foreground))"
         />
         <YAxis 
-          domain={[(dataMin: number) => (dataMin * 0.99), (dataMax: number) => (dataMax * 1.01)]} 
+          domain={getDomain(data)} 
           tickFormatter={(price) => price.toFixed(4)}
           tickLine={false}
           axisLine={false}
