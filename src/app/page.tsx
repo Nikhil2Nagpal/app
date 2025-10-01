@@ -31,7 +31,7 @@ export default function Home() {
       return;
     }
 
-    const streamUrl = new URL("/api/stream", window.location.origin).href;
+    const streamUrl = "/api/stream";
     const eventSource = new EventSource(streamUrl);
 
     eventSource.onopen = () => {
@@ -71,7 +71,7 @@ export default function Home() {
     return () => {
       eventSource.close();
     };
-  }, [isLoading]);
+  }, []);
 
   const currentTokenData = data[selectedToken];
 
