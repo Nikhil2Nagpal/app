@@ -26,7 +26,9 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const eventSource = new EventSource("/api/stream");
+    // Construct an absolute URL for the EventSource
+    const streamUrl = new URL("/api/stream", window.location.origin).href;
+    const eventSource = new EventSource(streamUrl);
 
     eventSource.onopen = () => {
       // Initialize data structure
