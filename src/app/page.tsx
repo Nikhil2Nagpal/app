@@ -26,12 +26,15 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Construct an absolute URL for the EventSource
+    // Ensure this runs only on the client
+    if (typeof window === "undefined") {
+      return;
+    }
+
     const streamUrl = new URL("/api/stream", window.location.origin).href;
     const eventSource = new EventSource(streamUrl);
 
     eventSource.onopen = () => {
-      // Initialize data structure
       const initialData: Record<string, TokenData> = {};
       MOCK_TOKENS.forEach(token => {
         initialData[token] = { history: [], latest: null };
