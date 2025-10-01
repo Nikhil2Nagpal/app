@@ -56,12 +56,14 @@ export default function PriceChart({ data }: PriceChartProps) {
           stroke="hsl(var(--muted-foreground))"
         />
         <YAxis 
-          domain={['dataMin - (dataMax - dataMin) * 0.1', 'dataMax + (dataMax - dataMin) * 0.1']} 
+          domain={[(dataMin: number) => (dataMin * 0.99), (dataMax: number) => (dataMax * 1.01)]} 
           tickFormatter={(price) => price.toFixed(4)}
           tickLine={false}
           axisLine={false}
           fontSize={12}
           stroke="hsl(var(--muted-foreground))"
+          allowDataOverflow={true}
+          width={80}
         />
         <Tooltip content={<CustomTooltip />} />
         <Area
